@@ -25,6 +25,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Esperar o site estar no ar
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sfo /dev/null https://brunomiguelito1-cloud.github.io/laris-glow/icon-512.png; then echo "site no ar"; exit 0; fi
+            echo "aguardando GitHub Pages ($i)"; sleep 10
+          done
+          echo "O site não ficou no ar. Ligue o GitHub Pages (Configurações > Pages > main)."; exit 1
+
       - name: Instalar Bubblewrap
         run: npm install -g @bubblewrap/cli@1.23.0
 
