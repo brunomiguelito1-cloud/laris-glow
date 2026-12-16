@@ -65,6 +65,9 @@ h1{font-size:1.45rem;margin:0}h2{font-size:1.15rem;margin:0}h3{font-size:1rem;ma
   .veil.on{display:block}
 }
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.head .tit{display:flex;align-items:center;gap:6px;min-width:0}.head .tit h1{margin:0}
+.voltar{flex:0 0 auto;width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-left:-4px}
+.voltar:hover{background:var(--soft)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:16px}
 .grid{display:grid;gap:12px}
 .kpis{grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
@@ -323,7 +326,7 @@ function fimMes(off=0){ const d = new Date(); return iso(new Date(d.getFullYear(
 function maskTel(v){ const d = String(v||'').replace(/\D/g,'').slice(0,11); if(!d.length) return ''; if(d.length<=2) return `(${d}`; if(d.length<=7) return `(${d.slice(0,2)})${d.slice(2)}`; return `(${d.slice(0,2)})${d.slice(2,7)}-${d.slice(7)}`; }
 function upper(el){ const p = el.selectionStart; el.value = el.value.toUpperCase(); try{ el.setSelectionRange(p,p); }catch(e){} }
 function toast(msg, err){ const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2600); }
-function modal(html, wide, n){ const m = $(n === 2 ? '#modal2' : '#modal'); m.innerHTML = `<div class="mbox ${wide?'wide':''}">${html}</div>`; m.classList.add('open'); m.scrollTop = 0; }
+function modal(html, wide, n){ const m = $(n === 2 ? '#modal2' : '#modal'); if(!m.classList.contains('open')) marcaVolta(); m.innerHTML = `<div class="mbox ${wide?'wide':''}">${html}</div>`; m.classList.add('open'); m.scrollTop = 0; }
 function fechar(n){ const m = $(n === 2 ? '#modal2' : '#modal'); m.classList.remove('open'); m.innerHTML = ''; if(n !== 2 && S.envioDepois){ const d = S.envioDepois; S.envioDepois = null; d(); } }
 function mhead(t, n){ return `<div class="mh"><h2>${t}</h2><button class="btn ghost sm" onclick="fechar(${n === 2 ? 2 : ''})">✕</button></div>`; }
 function confirmar(msg, titulo, sim){ return new Promise(res => { modal(`${mhead(titulo || 'Confirmar exclusão', 2)}<p style="font-size:1rem">${esc(msg).replace(/\n/g,'<br>')}</p><div class="mf"><button class="btn ghost" id="cf-n">Não, cancelar</button><button class="btn red" id="cf-s">${sim || 'Sim, excluir'}</button></div>`, false, 2);
@@ -331,7 +334,12 @@ function confirmar(msg, titulo, sim){ return new Promise(res => { modal(`${mhead
 function opts(list, sel, vazio){ return (vazio!==undefined ? `<option value="">${vazio}</option>` : '') + list.map(o => { const v = typeof o === 'object' ? o.id : o, t = typeof o === 'object' ? o.nome : o; return `<option value="${esc(v)}" ${String(v)===String(sel??'')?'selected':''}>${esc(t)}</option>`; }).join(''); }
 function setView(html){ $('#view').innerHTML = html; botaoVenda(); window.scrollTo(0,0); }
 function botaoVenda(){
-  const h = $('#view .head'); if(!h || h.querySelector('button[onclick="novaVenda()"]')) return;
+  const h = $('#view .head'); if(!h) return;
+  const h1 = h.querySelector('h1'); if(h1 && !h.querySelector('.voltar') && (location.hash || '#dashboard') !== '#dashboard'){
+    const t = document.createElement('div'); t.className = 'tit'; const v = document.createElement('button'); v.type = 'button'; v.className = 'voltar'; v.setAttribute('aria-label', 'Voltar'); v.title = 'Voltar'; v.setAttribute('onclick', 'voltar()');
+    v.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    h1.replaceWith(t); t.appendChild(v); t.appendChild(h1); }
+  if(h.querySelector('button[onclick="novaVenda()"]')) return;
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = '+ Nova venda'; b.setAttribute('onclick','novaVenda()');
   const box = h.lastElementChild && h.lastElementChild !== h.firstElementChild && h.lastElementChild.tagName === 'DIV' ? h.lastElementChild : null;
   if(box) box.appendChild(b);
@@ -537,8 +545,26 @@ function montarShell(){
   <main class="main" id="view"></main></div>`;
   rota();
 }
-window.menuMob = on => { $('#side').classList.toggle('open', on); $('.veil').classList.toggle('on', on); };
+window.menuMob = on => { if(on && !$('#side').classList.contains('open')) marcaVolta(); $('#side').classList.toggle('open', on); $('.veil').classList.toggle('on', on); };
 window.addEventListener('hashchange', () => { if(DB && $('#view')) rota(); });
+/* ---------- voltar (seta e botão voltar do Android) ---------- */
+const PILHA = [];
+function marcaVolta(){ try{ history.pushState({ m: 1 }, '', location.href); }catch(e){} }
+function empilha(){ const h = location.hash || '#dashboard'; if(PILHA[PILHA.length - 1] === h) return; if(PILHA[PILHA.length - 2] === h) PILHA.pop(); else PILHA.push(h); }
+window.voltar = () => { if(PILHA.length > 1) history.back(); else { PILHA.length = 0; location.hash = '#dashboard'; } };
+let urlAnt = location.href;
+window.addEventListener('popstate', () => {
+  const mesma = location.href === urlAnt; urlAnt = location.href;
+  if(!mesma) return; // navegação normal entre telas (o hashchange cuida)
+  if($('#modal2.open')){ $('#modal2 .mh button') ? $('#modal2 .mh button').click() : fechar(2); return; }
+  if($('#modal.open')){ if($('#pv-n')) return marcaVolta(); $('#modal .mh button') ? $('#modal .mh button').click() : fechar(); return; }
+  if($('#side.open')){ menuMob(false); return; }
+  history.back(); // entrada repetida: volta de verdade
+});
+window.addEventListener('hashchange', () => { urlAnt = location.href; });
+// link para a tela em que já está: só recarrega a tela (sem mexer no histórico)
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if(!a || a.target) return; const h = a.getAttribute('href');
+  if(h.length > 1 && h === (location.hash || '#dashboard')){ e.preventDefault(); if(DB && $("#view") && !a.closest(".modal, #modal, #modal2")) rota(); } });
 window.abrirGrupo = (g, soAbrir) => {
   const atual = $(`.side .grp[aria-expanded="true"]`), jaAberto = atual && atual.dataset.g === g;
   $$('.side .grp').forEach(b => { const on = g && b.dataset.g === g && (soAbrir || !jaAberto); b.setAttribute('aria-expanded', on ? 'true' : 'false'); });
@@ -552,7 +578,7 @@ function rota(){
   $$('.side a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   const g = MENU.find(m => m.g && m.items.some(i => i.id === v)); abrirGrupo(g ? g.g : null, true);
   menuMob(false); if(!$('#pv-n')) fechar(); fechar(2);
-  VIEWS[v]().catch(e => console.error(e));
+  empilha(); VIEWS[v]().catch(e => console.error(e));
 }
 const VIEWS = {};
 
