@@ -1,0 +1,85 @@
+name: Gerar APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['twa/**', '.github/workflows/apk.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar Bubblewrap
+        run: npm install -g @bubblewrap/cli@1.23.0
+
+      - name: Configurar JDK e Android SDK
+        run: |
+          mkdir -p ~/.bubblewrap
+          echo "{\"jdkPath\":\"$JAVA_HOME\",\"androidSdkPath\":\"$ANDROID_HOME\"}" > ~/.bubblewrap/config.json
+          cat ~/.bubblewrap/config.json
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "build-tools;34.0.0" "platforms;android-34" "platform-tools" > /dev/null || true
+          # O Bubblewrap procura a pasta antiga "tools"
+          if [ ! -e "$ANDROID_HOME/tools" ]; then ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"; fi
+          ls "$ANDROID_HOME" "$ANDROID_HOME/tools/bin" | head -30
+
+      - name: Criar chave de assinatura
+        run: |
+          keytool -genkeypair -v -keystore android.keystore -alias larisglow \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$KS_PASS" -keypass "$KS_PASS" \
+            -dname "CN=Laris Glow, O=Laris Glow, C=BR"
+        env:
+          KS_PASS: ${{ github.run_id }}-larisglow
+
+      - name: Gerar projeto e APK
+        working-directory: twa
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ github.run_id }}-larisglow
+          BUBBLEWRAP_KEY_PASSWORD: ${{ github.run_id }}-larisglow
+        run: |
+          (yes 2>/dev/null | bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json) > ../build.log 2>&1 || true
+          (yes 2>/dev/null | bubblewrap build --skipPwaValidation --manifest=./twa-manifest.json) >> ../build.log 2>&1 || true
+          cat ../build.log
+          ls -la
+          test -f app-release-signed.apk
+
+      - name: Publicar APK na branch apk
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          cp twa/app-release-signed.apk /tmp/out/laris-glow.apk 2>/dev/null || true
+          cp build.log /tmp/out/build.log 2>/dev/null || echo "sem log" > /tmp/out/build.log
+          echo "${{ job.status }} $(date -u)" > /tmp/out/status.txt
+          cd /tmp/out
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "APK ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: laris-glow-apk
+          path: |
+            twa/app-release-signed.apk
+            build.log

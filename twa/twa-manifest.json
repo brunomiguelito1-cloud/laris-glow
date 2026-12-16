@@ -1,0 +1,40 @@
+{
+  "packageId": "io.github.brunomiguelito1cloud.larisglow",
+  "host": "brunomiguelito1-cloud.github.io",
+  "name": "Laris Glow",
+  "launcherName": "Laris Glow",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#4a1d31",
+  "themeColorDark": "#2e1621",
+  "navigationColor": "#4a1d31",
+  "navigationColorDark": "#2e1621",
+  "navigationDividerColor": "#4a1d31",
+  "navigationDividerColorDark": "#2e1621",
+  "backgroundColor": "#4a1d31",
+  "enableNotifications": false,
+  "startUrl": "/laris-glow/",
+  "iconUrl": "https://brunomiguelito1-cloud.github.io/laris-glow/icon-512.png",
+  "maskableIconUrl": "https://brunomiguelito1-cloud.github.io/laris-glow/maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "../android.keystore",
+    "alias": "larisglow"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://brunomiguelito1-cloud.github.io/laris-glow/manifest.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://brunomiguelito1-cloud.github.io/laris-glow/",
+  "minSdkVersion": 24,
+  "fingerprints": []
+}

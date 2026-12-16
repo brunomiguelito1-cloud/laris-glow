@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo</title>
+<meta name="theme-color" content="#4a1d31">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: boutique, delicada e direta
+   IDEA: vitrine de loja com produtos em prateleira
+   PICTURE: grade de produtos com fotos grandes
+   COLOUR and TYPE: ameixa profunda, rosé e dourado; Cormorant Garamond + Inter
+   LAYOUT: faixa de topo, filtros, grade; sacola flutuante */
+:root{color-scheme:light;--bg:#fbf6f7;--ink:#2e1621;--muted:#80636f;--card:#fff;--line:#efdfe5;--plum:#4a1d31;--rose:#b4436c;--gold:#b88a2e;--soft:#f8e9ee}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit}
+.top{background:var(--plum);color:#f8e9ee;padding:clamp(26px,5vw,52px) max(5vw,16px) clamp(22px,4vw,40px);position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(184,138,46,.35),transparent 70%)}
+.top h1{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:clamp(36px,7vw,56px);line-height:1.05;margin:0;letter-spacing:.01em}
+.top p{margin:8px 0 0;opacity:.85;max-width:60ch}
+.top .zap{display:inline-flex;align-items:center;gap:8px;margin-top:16px;background:#25d366;color:#06301a;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:999px}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 110px}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.filtros input{flex:1 1 220px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--rose);border-color:var(--rose);color:#fff}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:16px}
+@media(max-width:520px){.grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.prod{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.prod .foto{aspect-ratio:1/1;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.prod .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.prod .info{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.prod h3{font-family:"Cormorant Garamond",serif;font-size:1.35rem;line-height:1.1;margin:0;font-weight:700}
+.prod .cat{font-size:.78rem;color:var(--gold);font-weight:600}
+.prod .desc{font-size:.88rem;color:var(--muted);margin:2px 0 6px}
+.prod .preco{font-weight:600;font-size:1.1rem;margin-top:auto}
+.prod .add{margin-top:8px;border:0;background:var(--rose);color:#fff;border-radius:10px;padding:11px;cursor:pointer;font-weight:600;min-height:44px}
+.prod .add:disabled{background:#d8c6cd;cursor:default}
+.selo{position:absolute;top:10px;left:10px;font-size:.72rem;font-weight:600;padding:4px 9px;border-radius:999px;background:#fff;color:var(--plum);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.selo.esg{background:#2e1621;color:#fff}
+.vazio{text-align:center;color:var(--muted);padding:50px 10px}
+.sacola-btn{position:fixed;right:16px;bottom:16px;z-index:30;background:var(--plum);color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:600;box-shadow:0 10px 30px rgba(74,29,49,.35);cursor:pointer;display:none}
+.sacola-btn.on{display:block}
+.sacola-btn b{background:var(--gold);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px}
+.ov{position:fixed;inset:0;background:rgba(30,10,20,.5);z-index:40;display:none;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.painel{background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px}
+@media(min-width:700px){.ov{align-items:center}.painel{border-radius:18px}}
+.painel h2{font-family:"Cormorant Garamond",serif;font-size:1.8rem;margin:0 0 10px}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.qt{display:flex;align-items:center;gap:6px}.qt button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:1.1rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:12px 16px;font-weight:600;cursor:pointer;text-decoration:none;min-height:44px}
+.btn.zap{background:#25d366;color:#06301a;width:100%;margin-top:14px}
+.btn.pri{background:var(--rose);color:#fff}.btn.gh{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.red{background:#fff;border:1px solid #f1b9b9;color:#b91c1c}
+.rodape{text-align:center;color:var(--muted);font-size:.85rem;padding:24px 10px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#2e1621;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;display:none;max-width:90vw}
+@media(prefers-reduced-motion:no-preference){.prod{transition:transform .15s}.prod:hover{transform:translateY(-2px)}}
+.tams{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}.tam{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 10px;font-size:.8rem;cursor:pointer;min-height:32px}
+.tam.on{background:var(--plum);border-color:var(--plum);color:#fff}.tam.esg{text-decoration:line-through;opacity:.55}
+.carregando{text-align:center;color:var(--muted);padding:80px 10px}
+</style>
+</head>
+<body>
+<header class="top" id="topo"></header>
+<main class="wrap" id="main"><div class="carregando">Carregando catálogo…</div></main>
+<p class="rodape" id="rodape"></p>
+<button class="sacola-btn" id="sacolaBtn">Minha sacola <b id="sacolaN">0</b></button>
+<div class="ov" id="ov"><div class="painel" id="painel"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const SB_URL = 'https://gcfkmdxirrobkuwnevzm.supabase.co', SB_KEY = 'sb_publishable_C3dZt4hjN6QYWeYd-Q3_WA_Wtu_dzGJ';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const chave = base => norm(base).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item';
+const ORDEM = ['10ML','28ML','50ML','100ML'];
+const ordTam = (a, b) => { const ia = ORDEM.indexOf(a), ib = ORDEM.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || (parseFloat(a) || 0) - (parseFloat(b) || 0) || String(a).localeCompare(String(b)); };
+const fotoOk = u => typeof u === 'string' && /^https:\/\/[a-z0-9.-]+\.supabase\.co\/storage\/v1\/object\/public\/fotos\/[\w\/.-]+$/i.test(u);
+const slug = new URLSearchParams(location.search).get('l') || '';
+const D = { loja:{}, grupos:[], nome:'Catálogo' };
+const ST = { busca:'', cat:'', sacola:{}, sel:{} };
+const chaveSacola = 'cat_sacola_' + slug;
+try{ ST.sacola = JSON.parse(localStorage.getItem(chaveSacola) || '{}'); }catch(e){}
+const salvarSacola = () => { try{ localStorage.setItem(chaveSacola, JSON.stringify(ST.sacola)); }catch(e){} };
+function toast(m){ const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2800); }
+const telZap = () => String(D.loja.whatsapp || '').replace(/\D/g, '');
+const linkZap = txt => `https://wa.me/55${telZap()}?text=${encodeURIComponent(txt)}`;
+function frasco(nome){ const h = [...String(nome)].reduce((s, c) => s + c.charCodeAt(0), 0) % 360;
+  return `<svg viewBox="0 0 120 120" width="62%" aria-hidden="true"><rect x="50" y="14" width="20" height="14" rx="3" fill="hsl(${h},35%,35%)"/><rect x="45" y="26" width="30" height="8" rx="2" fill="#b88a2e"/><rect x="28" y="34" width="64" height="74" rx="16" fill="hsl(${h},55%,82%)"/><rect x="36" y="44" width="10" height="50" rx="5" fill="#fff" opacity=".55"/><text x="60" y="80" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="22" font-weight="700" fill="hsl(${h},35%,28%)">${esc(String(nome).trim().slice(0,1).toUpperCase())}</text></svg>`; }
+function montar(j){
+  D.loja = j.loja || {}; D.nome = (j.empresa && j.empresa.nome) || 'Catálogo';
+  if(!D.loja.whatsapp && j.empresa && j.empresa.telefone) D.loja.whatsapp = j.empresa.telefone;
+  const cats = {}; (j.categorias || []).forEach(c => cats[c.id] = c.nome);
+  const itens = {}; (j.itens || []).forEach(i => itens[i.id] = i);
+  const g = {};
+  (j.produtos || []).forEach(p => { const m = String(p.nome || '').match(/^(.*?)\s+-\s+(\S+)$/), base = (m ? m[1] : p.nome).trim(), tam = m ? m[2] : '', k = chave(base);
+    (g[k] ||= { k, base, vars: [], cat: '' }).vars.push({ nome: p.nome, tam, preco: Number(p.preco) || 0, esgotado: !!p.esgotado }); if(!g[k].cat && p.categoria_id) g[k].cat = cats[p.categoria_id] || ''; });
+  D.grupos = Object.values(g).map(x => { const it = itens[x.k] || {}; x.vars.sort((a, b) => ordTam(a.tam, b.tam)); return { ...x, foto: it.foto, desc: it.desc || '', oculto: !!it.oculto, destaque: !!it.destaque, esgotado: x.vars.every(v => v.esgotado) }; })
+    .filter(x => !x.oculto);
+  D.grupos.forEach(x => { const v = x.vars.find(v => !v.esgotado) || x.vars[0]; ST.sel[x.k] = v.nome; });
+  const vale = new Set(D.grupos.flatMap(x => x.vars.filter(v => !v.esgotado).map(v => v.nome)));
+  Object.keys(ST.sacola).forEach(n => { if(!vale.has(n)) delete ST.sacola[n]; }); salvarSacola();
+}
+const varDe = nome => { for(const g of D.grupos) for(const v of g.vars) if(v.nome === nome) return v; return null; };
+const cats = () => [...new Set(D.grupos.map(p => p.cat).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+function render(){
+  const L = D.loja, mp = L.mostrarPreco !== false;
+  document.title = 'Catálogo ' + D.nome;
+  $('#topo').innerHTML = `<h1>${esc(D.nome)}</h1>${L.slogan ? `<p>${esc(L.slogan)}</p>` : ''}${telZap() ? `<a class="zap" href="${linkZap('Olá! Vim pelo catálogo e gostaria de mais informações.')}" target="_blank" rel="noopener">Falar no WhatsApp · ${esc(L.whatsapp)}</a>` : ''}`;
+  $('#rodape').textContent = L.rodape || '';
+  const s = norm(ST.busca);
+  const lista = D.grupos.filter(p => (!ST.cat || p.cat === ST.cat) && (!s || norm(p.base + ' ' + p.desc + ' ' + p.cat).includes(s)))
+    .sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0) || (a.esgotado ? 1 : 0) - (b.esgotado ? 1 : 0) || a.base.localeCompare(b.base, 'pt-BR'));
+  const cs = cats();
+  $('#main').innerHTML = `<div class="filtros"><input id="busca" placeholder="Buscar produto…" value="${esc(ST.busca)}">${cs.length > 1 ? `<button class="chip ${!ST.cat ? 'on' : ''}" data-cat="">Todos</button>${cs.map(c => `<button class="chip ${ST.cat === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}` : ''}</div>
+  ${lista.length ? `<div class="grade">${lista.map(p => { const v = varDe(ST.sel[p.k]) || p.vars[0], q = ST.sacola[v.nome];
+    return `<article class="prod">
+    ${p.esgotado ? '<span class="selo esg">Esgotado</span>' : p.destaque ? '<span class="selo">Destaque</span>' : ''}
+    <div class="foto">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}" alt="${esc(p.base)}" loading="lazy">` : frasco(p.base)}</div>
+    <div class="info">${p.cat ? `<span class="cat">${esc(p.cat)}</span>` : ''}<h3>${esc(p.base)}</h3>${p.desc ? `<div class="desc">${esc(p.desc)}</div>` : ''}
+      ${p.vars.length > 1 || p.vars[0].tam ? `<div class="tams">${p.vars.map(x => `<button class="tam ${x.nome === v.nome ? 'on' : ''} ${x.esgotado ? 'esg' : ''}" data-k="${esc(p.k)}" data-tam="${esc(x.nome)}" ${x.esgotado ? 'title="Esgotado"' : ''}>${esc(x.tam || 'Único')}</button>`).join('')}</div>` : ''}
+      ${mp && v.preco > 0 ? `<div class="preco">${brl(v.preco)}</div>` : ''}
+      <button class="add" data-add="${esc(v.nome)}" ${v.esgotado || !telZap() ? 'disabled' : ''}>${v.esgotado ? 'Indisponível' : q ? `Na sacola (${q})` : 'Adicionar à sacola'}</button></div></article>`; }).join('')}</div>`
+    : `<div class="vazio">${D.grupos.length ? 'Nenhum produto encontrado.' : 'Em breve, novidades por aqui.'}</div>`}`;
+  const n = Object.values(ST.sacola).reduce((a, b) => a + b, 0);
+  $('#sacolaN').textContent = n; $('#sacolaBtn').classList.toggle('on', n > 0);
+}
+function abrir(html){ $('#painel').innerHTML = html; $('#ov').classList.add('on'); }
+function fechar(){ $('#ov').classList.remove('on'); $('#painel').innerHTML = ''; }
+function sacola(){
+  const itens = Object.entries(ST.sacola).map(([n, q]) => ({ n, v: varDe(n), q })).filter(x => x.v);
+  const tot = itens.reduce((s, x) => s + x.q * x.v.preco, 0), mp = D.loja.mostrarPreco !== false;
+  const txt = `Olá! Gostaria de fazer este pedido pelo catálogo:\n\n` + itens.map(x => `• ${x.q}x ${x.n}${mp && x.v.preco > 0 ? ` — ${brl(x.q * x.v.preco)}` : ''}`).join('\n') + (mp && tot ? `\n\nTotal: ${brl(tot)}` : '');
+  abrir(`<h2>Minha sacola</h2>${itens.length ? itens.map(x => `<div class="li"><div><b>${esc(x.n)}</b>${mp && x.v.preco > 0 ? `<div class="desc" style="color:var(--muted);font-size:.85rem">${brl(x.v.preco)} cada</div>` : ''}</div>
+    <div class="qt"><button data-q="${esc(x.n)}" data-d="-1" aria-label="Diminuir">−</button><b>${x.q}</b><button data-q="${esc(x.n)}" data-d="1" aria-label="Aumentar">+</button></div>
+    <div style="text-align:right;white-space:nowrap">${mp && x.v.preco > 0 ? brl(x.q * x.v.preco) : ''}</div></div>`).join('')
+    + (mp && tot ? `<p style="text-align:right;font-size:1.15rem"><b>Total: ${brl(tot)}</b></p>` : '')
+    + `<a class="btn zap" href="${linkZap(txt)}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a><p style="font-size:.82rem;color:var(--muted);text-align:center">O pedido abre no WhatsApp da loja para você confirmar.</p>` : '<p>Sua sacola está vazia.</p>'}
+    <button class="btn gh" style="width:100%;margin-top:8px" id="fecharP">Continuar olhando</button>`);
+}
+document.addEventListener('input', e => { if(e.target.id === 'busca'){ ST.busca = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#busca'); i.focus(); try{ i.setSelectionRange(pos, pos); }catch(_){} } });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, #ov'); if(!t) return;
+  if(t.id === 'ov' && e.target === t) return fechar();
+  if(t.dataset.cat !== undefined){ ST.cat = t.dataset.cat; render(); }
+  else if(t.dataset.tam){ ST.sel[t.dataset.k] = t.dataset.tam; render(); }
+  else if(t.dataset.add){ const v = varDe(t.dataset.add); if(!v || v.esgotado) return; ST.sacola[v.nome] = (ST.sacola[v.nome] || 0) + 1; salvarSacola(); render(); toast(`${v.nome} na sacola`); }
+  else if(t.id === 'sacolaBtn') sacola();
+  else if(t.dataset.q){ const n = t.dataset.q, q = (ST.sacola[n] || 0) + Number(t.dataset.d); if(q <= 0) delete ST.sacola[n]; else ST.sacola[n] = q; salvarSacola(); render(); Object.keys(ST.sacola).length ? sacola() : fechar(); }
+  else if(t.id === 'fecharP') fechar();
+});
+async function carregar(){
+  if(!slug){ $('#main').innerHTML = '<div class="vazio">Link do catálogo incompleto. Peça o link certo para a loja.</div>'; return; }
+  try{
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/catalogo`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_slug: slug }) });
+    if(!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if(!j){ $('#main').innerHTML = '<div class="vazio">Catálogo não encontrado. Confira o link com a loja.</div>'; return; }
+    montar(j); render();
+  }catch(e){ $('#main').innerHTML = '<div class="vazio">Não foi possível carregar o catálogo. Verifique a internet e <a href="" onclick="location.reload();return false">tente de novo</a>.</div>'; }
+}
+carregar();
+}
+</script>
+</body>
+</html>
