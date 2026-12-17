@@ -1236,8 +1236,12 @@ window.recibo = async id => {
     ${DL ? `<button class="btn" id="btn-pdf" onclick="baixarPDF()">⬇️ Baixar PDF</button>` : ''}
     <a class="btn ghost" href="https://wa.me/${tel ? '55' + tel : ''}?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Enviar como texto</a>
     ${DL ? `<button class="btn green" id="btn-zap" onclick="enviarPDFZap()">💬 Enviar PDF no WhatsApp</button>` : ''}</div><div id="zap-dica"></div>`);
-  S.reciboTel = tel;
+  S.reciboTel = tel; prepararPDF();
 };
+// gera o PDF assim que o recibo abre, para o compartilhar sair na hora do toque
+function prepararPDF(){ S.reciboPdf = null; const num = S.reciboHtml.numero;
+  S.reciboPdfP = new Promise(r => setTimeout(r, 120)).then(reciboCanvas).then(c => { const b = canvasParaPDF(c); if(S.reciboHtml.numero === num) S.reciboPdf = b; return b; }).catch(e => { console.error(e); return null; }); }
+const pdfDoRecibo = async () => S.reciboPdf || await (S.reciboPdfP || Promise.resolve(null)) || canvasParaPDF(await reciboCanvas());
 /* ---------- recibo em PDF compacto (gerado no próprio aparelho) ---------- */
 async function reciboCanvas(){
   const { v, parcelas, cli, cp, c1, c2 } = S.reciboDados, e = S.empresa, P = S.pix, px = pixNoRecibo(v, parcelas);
@@ -1347,21 +1351,28 @@ function canvasParaPDF(cv){
 window.enviarPDFZap = async () => {
   const b = $('#btn-zap'), num = S.reciboHtml.numero, nome = `pedido-${num}.pdf`, tel = S.reciboTel;
   const msg = `Olá${S.reciboDados.cli ? ', ' + primeiroNome(S.reciboDados.cli.nome) : ''}! Segue o recibo do pedido ${num}. Obrigado pela preferência!`;
-  if(b){ b.disabled = true; b.textContent = 'Gerando PDF…'; }
+  const abrirConversa = `<div class="mf" style="justify-content:flex-start"><a class="btn green sm" href="https://wa.me/${tel ? '55' + tel : ''}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Abrir conversa${tel ? ' com o cliente' : ''}</a></div>`;
+  const pronto = !!S.reciboPdf;
+  if(b && !pronto){ b.disabled = true; b.textContent = 'Gerando PDF…'; }
   try{
-    const blob = canvasParaPDF(await reciboCanvas());
-    let foi = false;
-    try{ const f = new File([blob], nome, { type: 'application/pdf' }); if(navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], text: msg }); foi = true; } }
-    catch(err){ if(err && err.name === 'AbortError') return; }
-    if(!foi){ await DL.save({ filename: nome, data: blob });
-      $('#zap-dica').innerHTML = `<div class="alerta ok" style="margin-top:10px">PDF pronto! Se a tela de compartilhar abriu, escolha o <b>WhatsApp</b> e o contato. Se o arquivo foi salvo no aparelho, toque abaixo para abrir a conversa e anexe o PDF pelo clipe (Documento).
-        <div class="mf" style="justify-content:flex-start"><a class="btn green sm" href="https://wa.me/${tel ? '55' + tel : ''}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Abrir conversa${tel ? ' com o cliente' : ''}</a></div></div>`; }
-  }catch(e){ console.error(e); if(!(e && e.code === 'declined')) toast(e && e.code === 'host_unavailable' ? 'Este aparelho não permite salvar arquivos aqui. Abra o sistema no navegador.' : 'Não foi possível gerar o PDF.', true); }
+    const blob = await pdfDoRecibo(), f = new File([blob], nome, { type: 'application/pdf' });
+    const podeCompartilhar = !!(navigator.canShare && navigator.canShare({ files: [f] }));
+    if(podeCompartilhar){
+      try{ await navigator.share({ files: [f], text: msg }); $('#zap-dica').innerHTML = ''; return; }
+      catch(err){
+        if(err && err.name === 'AbortError') return;
+        if(err && err.name === 'NotAllowedError'){ // demorou para gerar: precisa de um novo toque
+          $('#zap-dica').innerHTML = `<div class="alerta ok" style="margin-top:10px">PDF pronto! Toque abaixo e escolha o <b>WhatsApp</b>.<div class="mf" style="justify-content:flex-start"><button class="btn green sm" onclick="enviarPDFZap()">Compartilhar PDF</button></div></div>`; return; }
+      }
+    }
+    await DL.save({ filename: nome, data: blob });
+    $('#zap-dica').innerHTML = `<div class="alerta ok" style="margin-top:10px">O PDF foi salvo no aparelho (pasta Downloads). Abra a conversa abaixo e anexe pelo clipe › <b>Documento</b>.${abrirConversa}</div>`;
+  }catch(e){ console.error(e); toast('Não foi possível gerar o PDF.', true); }
   finally{ if(b){ b.disabled = false; b.textContent = '💬 Enviar PDF no WhatsApp'; } }
 };
 window.baixarPDF = async () => {
   const b = $('#btn-pdf'); if(b){ b.disabled = true; b.textContent = 'Gerando PDF…'; }
-  try{ const blob = canvasParaPDF(await reciboCanvas()); await DL.save({ filename: `pedido-${S.reciboHtml.numero}.pdf`, data: blob }); }
+  try{ const blob = await pdfDoRecibo(); await DL.save({ filename: `pedido-${S.reciboHtml.numero}.pdf`, data: blob }); }
   catch(e){ console.error(e); if(!(e && e.code === 'declined')) toast(e && e.code ? 'Não foi possível baixar o PDF neste aparelho.' : 'Não foi possível gerar o PDF.', true); }
   finally{ if(b){ b.disabled = false; b.textContent = '⬇️ Baixar PDF'; } }
 };

@@ -1,6 +1,6 @@
 // Laris Glow - service worker
 // Guarda a "casca" do app para abrir rápido. Os dados sempre vêm do Supabase.
-const CACHE = 'laris-glow-v2';
+const CACHE = 'laris-glow-v3';
 const CASCA = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
